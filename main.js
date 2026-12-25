@@ -10,7 +10,7 @@ const HISTORY_KEY = "tennispro.sessions.v1";
 
 function setStatus(message, error=false){$("status").textContent=message;$("status").classList.toggle("error",error);}
 function formatTime(seconds){const m=Math.floor(seconds/60),s=Math.floor(seconds%60);return m+":"+String(s).padStart(2,"0");}
-function resizeOverlay(){if(!video.videoWidth)return;canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.style.aspectRatio=video.videoWidth+"/"+video.videoHeight;}
+function resizeOverlay(){if(!video.videoWidth)return;canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.style.aspectRatio=video.videoWidth+"/"+video.videoHeight;canvas.style.objectFit="contain";}
 function loadHistory(){
   let items=[];try{items=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");}catch{}
   const host=$("historyList");host.replaceChildren();
@@ -20,9 +20,9 @@ function loadHistory(){
 function saveSession(item){let items=[];try{items=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");}catch{}items.unshift(item);localStorage.setItem(HISTORY_KEY,JSON.stringify(items.slice(0,8)));loadHistory();}
 function average(values){const valid=values.filter(Number.isFinite);return valid.length?valid.reduce((a,b)=>a+b,0)/valid.length:null;}
 function showMetric(id,value){$(id).textContent=value==null?"—":value.toFixed(1)+"°";}
-function seekTo(time){return new Promise((resolve,reject)=>{if(Math.abs(video.currentTime-time)<0.015)return resolve();const done=()=>{cleanup();resolve();},fail=()=>{cleanup();reject(new Error("Videoframe konnte nicht geladen werden."));},cleanup=()=>{video.removeEventListener("seeked",done);video.removeEventListener("error",fail);};video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});video.currentTime=time;});}
+function waitForVideoFrame(){if(video.readyState>=2)return Promise.resolve();return new Promise((resolve,reject)=>{const done=()=>{cleanup();resolve();},fail=()=>{cleanup();reject(new Error("Videodaten konnten nicht gelesen werden."));},cleanup=()=>{video.removeEventListener("loadeddata",done);video.removeEventListener("error",fail);};video.addEventListener("loadeddata",done,{once:true});video.addEventListener("error",fail,{once:true});});}\nfunction seekTo(time){return new Promise((resolve,reject)=>{if(Math.abs(video.currentTime-time)<0.015&&video.readyState>=2)return resolve();const done=()=>{cleanup();resolve();},fail=()=>{cleanup();reject(new Error("Videoframe konnte nicht geladen werden."));},cleanup=()=>{video.removeEventListener("seeked",done);video.removeEventListener("error",fail);};video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});video.currentTime=time;});}
 async function createLandmarker(){
-  const {FilesetResolver,PoseLandmarker}=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/+esm");
+  const {FilesetResolver,PoseLandmarker}=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs");
   const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm");
   const base={modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task"};
   try{return await PoseLandmarker.createFromOptions(vision,{baseOptions:{...base,delegate:"GPU"},runningMode:"VIDEO",numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});}

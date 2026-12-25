@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101c2b">
+  <meta name="description" content="Lokale Tennis-Videoanalyse mit Pose-Erkennung direkt im Browser.">
+  <title>TennisPro AI — Videoanalyse</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="TennisPro AI Startseite"><span class="brand-mark">T</span><span>TENNISPRO <b>AI</b></span></a>
+      <span class="privacy"><span class="privacy-dot"></span> Analyse auf deinem Gerät</span>
+    </header>
+    <main>
+      <section class="intro">
+        <p class="eyebrow">VIDEO PERFORMANCE LAB</p>
+        <h1>Dein Spiel.<br><em>Frame für Frame.</em></h1>
+        <p class="intro-copy">Lade ein Trainingsvideo hoch und untersuche Körperpositionen und Gelenkwinkel direkt im Browser.</p>
+      </section>
+      <section class="workspace">
+        <div class="viewer-card">
+          <div class="viewer-head"><div><span class="step">01</span><strong>VIDEO ANALYSE</strong></div><span id="videoMeta" class="muted">Noch kein Video geladen</span></div>
+          <div class="viewer" id="viewer">
+            <video id="video" playsinline muted controls hidden></video>
+            <canvas id="overlay" hidden></canvas>
+            <div class="empty-state" id="emptyState">
+              <div class="upload-icon">↑</div>
+              <strong>Trainingsvideo hinzufügen</strong>
+              <span>MP4, MOV oder WebM · Verarbeitung lokal</span>
+              <label class="upload-button" for="videoFile">Video auswählen</label>
+              <input id="videoFile" type="file" accept="video/mp4,video/quicktime,video/webm,.mov" hidden>
+            </div>
+          </div>
+          <div class="viewer-actions">
+            <label class="secondary-button" for="videoFile">Video wechseln</label>
+            <button id="analyzeBtn" class="primary-button" disabled>Analyse starten <span>↗</span></button>
+          </div>
+          <div class="progress-wrap" id="progressWrap" hidden><div class="progress-track"><div id="progressBar"></div></div><span id="progressText">Vorbereitung …</span></div>
+          <p id="status" class="status" role="status" aria-live="polite">Wähle ein Video, um zu beginnen.</p>
+        </div>
+        <aside class="results-card">
+          <div class="viewer-head"><div><span class="step">02</span><strong>BEWEGUNGSDATEN</strong></div><span class="live-label">LIVE AUSWERTUNG</span></div>
+          <div class="coverage-block"><span class="metric-label">POSE ERKANNT</span><strong id="coverage">—<small>%</small></strong><div class="coverage-track"><span id="coverageBar"></span></div><p id="coverageHint">Noch keine Analyse durchgeführt</p></div>
+          <div class="metric-list">
+            <div class="metric-row"><span>Ellenbogen links</span><strong id="leftElbow">—</strong></div>
+            <div class="metric-row"><span>Ellenbogen rechts</span><strong id="rightElbow">—</strong></div>
+            <div class="metric-row"><span>Knie links</span><strong id="leftKnee">—</strong></div>
+            <div class="metric-row"><span>Knie rechts</span><strong id="rightKnee">—</strong></div>
+            <div class="metric-row"><span>Hüfte links</span><strong id="leftHip">—</strong></div>
+            <div class="metric-row"><span>Hüfte rechts</span><strong id="rightHip">—</strong></div>
+          </div>
+          <p class="disclaimer">2D-Messwerte aus erkannten Körperpunkten. Perspektive, Verdeckung und Kamerawinkel beeinflussen die Genauigkeit. Keine validierte Technik- oder Leistungsbewertung.</p>
+        </aside>
+      </section>
+      <section class="lower-grid">
+        <div class="info-card"><span class="step">03</span><div><h2>Was gemessen wird</h2><p>Die Analyse erfasst sichtbare Körperlandmarken und berechnet daraus einfache Winkel im Videobild. Sie erkennt noch keine zuverlässigen Schlagtypen und ersetzt kein individuelles Trainerfeedback.</p></div></div>
+        <div class="history-card"><div class="history-title"><div><span class="step">04</span><h2>Letzte Analysen</h2></div><button id="clearHistory" class="text-button">Verlauf löschen</button></div><div id="historyList" class="history-list"><p class="muted">Noch keine gespeicherten Analysen.</p></div></div>
+      </section>
+    </main>
+    <footer><span>TENNISPRO AI</span><span>Deine Videos bleiben auf deinem Gerät.</span></footer>
+  </div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

@@ -1,9 +1,10 @@
 import { drawPoseOverlay, getPoseAngles } from "./src/analysis/pose-geometry.js";
+import { downloadPoseCsv } from "./src/analysis/pose-csv.js";
 
 const $ = id => document.getElementById(id);
 const video = $("video"), canvas = $("overlay"), ctx = canvas.getContext("2d");
 const fileInput = $("videoFile"), analyzeBtn = $("analyzeBtn");
-let objectUrl = null, landmarker = null, busy = false;
+let objectUrl = null, landmarker = null, busy = false, lastSamples = [];
 
 const metricIds = {leftElbow:"leftElbow",rightElbow:"rightElbow",leftKnee:"leftKnee",rightKnee:"rightKnee",leftHip:"leftHip",rightHip:"rightHip"};
 const HISTORY_KEY = "tennispro.sessions.v1";
@@ -48,23 +49,27 @@ analyzeBtn.addEventListener("click",async()=>{
     if(!landmarker)landmarker=await createLandmarker();
     const duration=video.duration,step=Math.max(.5,duration/240),times=[];
     for(let t=0;t<duration;t+=step)times.push(t);
-    const samples=[],sums={leftElbow:[],rightElbow:[],leftKnee:[],rightKnee:[],leftHip:[],rightHip:[]};
+    const samples=[],frameRows=[],sums={leftElbow:[],rightElbow:[],leftKnee:[],rightKnee:[],leftHip:[],rightHip:[]};
     let detected=0,lastTimestamp=-1;
     for(let i=0;i<times.length;i++){
       await seekTo(times[i]);
       const timestamp=Math.max(Math.round(times[i]*1000),lastTimestamp+1);lastTimestamp=timestamp;
       const result=landmarker.detectForVideo(video,timestamp);
       const landmarks=result.landmarks?.[0];
+      let frameAngles={leftElbow:null,rightElbow:null,leftKnee:null,rightKnee:null,leftHip:null,rightHip:null},visibleRatio=0;
       if(landmarks){
         const visible=landmarks.filter(p=>(p.visibility??0)>=.5).length/landmarks.length;
-        samples.push(visible);detected++;
-        const angles=getPoseAngles(landmarks,.5);
-        for(const [key,value] of Object.entries(angles))if(value!=null)sums[key].push(value);
+        visibleRatio=visible;samples.push(visible);detected++;
+        frameAngles=getPoseAngles(landmarks,.5);
+        for(const [key,value] of Object.entries(frameAngles))if(value!=null)sums[key].push(value);
         resizeOverlay();ctx.clearRect(0,0,canvas.width,canvas.height);drawPoseOverlay(ctx,landmarks,{minVisibility:.5});
       }
+      frameRows.push({timeSeconds:times[i],detected:Boolean(landmarks),visibleRatio,angles:frameAngles});
       const percent=Math.round((i+1)/times.length*100);$("progressBar").style.width=percent+"%";$("progressText").textContent=percent+"% · "+(i+1)+"/"+times.length+" Frames";
       if(i%4===0)await new Promise(requestAnimationFrame);
     }
+    lastSamples=frameRows;
+    $("exportCsvBtn").hidden=!frameRows.length;
     const coverage=times.length?Math.round(detected/times.length*100):0;
     $("coverage").innerHTML=coverage+'<small>%</small>';$("coverageBar").style.width=coverage+"%";
     $("coverageHint").textContent=detected+" von "+times.length+" Stichproben mit Pose erkannt";
@@ -77,5 +82,6 @@ analyzeBtn.addEventListener("click",async()=>{
   }catch(error){console.error(error);setStatus("Analyse konnte nicht abgeschlossen werden: "+(error?.message||"Modell oder Video nicht verfügbar."),true);}
   finally{busy=false;analyzeBtn.disabled=false;}
 });
+$("exportCsvBtn").addEventListener("click",()=>downloadPoseCsv(lastSamples));
 $("clearHistory").addEventListener("click",()=>{localStorage.removeItem(HISTORY_KEY);loadHistory();});
 loadHistory();

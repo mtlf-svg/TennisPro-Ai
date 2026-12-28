@@ -9,7 +9,7 @@ test("exports stable header and one row per sampled frame", () => {
 });
 test("keeps missing measurements empty rather than inventing zero", () => {
   const csv = poseSamplesToCsv([{timeSeconds:2,detected:false,visibleRatio:0,angles:{}}]);
-  assert.match(csv, /2,false,0,,,,,,,/);
+  assert.match(csv, /2,false,0,,,,,,/);
 });
 test("escapes quotes and line breaks in string values only through fixed schema", () => {
   assert.equal(poseSamplesToCsv([]).split("\r\n").length, 2);

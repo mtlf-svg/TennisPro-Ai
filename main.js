@@ -32,6 +32,7 @@ async function createLandmarker(){
 }
 fileInput.addEventListener("change",()=>{
   const file=fileInput.files?.[0];if(!file)return;
+  lastSamples=[];$("exportCsvBtn").hidden=true;
   if(!file.type.startsWith("video/")&& !/\.(mp4|mov|webm)$/i.test(file.name)){setStatus("Bitte eine MP4-, MOV- oder WebM-Datei auswählen.",true);return;}
   if(file.size>500*1024*1024){setStatus("Die Datei ist größer als 500 MB. Bitte ein kürzeres Video verwenden.",true);return;}
   if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(file);

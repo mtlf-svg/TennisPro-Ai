@@ -1,4 +1,5 @@
 import { drawPoseOverlay, getPoseAngles } from "./src/analysis/pose-geometry.js";
+import { getContainedVideoRect } from "./src/analysis/overlay-layout.js";
 import { downloadPoseCsv } from "./src/analysis/pose-csv.js";
 
 const $ = id => document.getElementById(id);
@@ -11,7 +12,22 @@ const HISTORY_KEY = "tennispro.sessions.v1";
 
 function setStatus(message, error=false){$("status").textContent=message;$("status").classList.toggle("error",error);}
 function formatTime(seconds){const m=Math.floor(seconds/60),s=Math.floor(seconds%60);return m+":"+String(s).padStart(2,"0");}
-function resizeOverlay(){if(!video.videoWidth)return;canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.style.aspectRatio=video.videoWidth+"/"+video.videoHeight;canvas.style.objectFit="contain";}
+function resizeOverlay(){
+  if(!video.videoWidth || !video.videoHeight)return;
+  const viewerRect=$("viewer").getBoundingClientRect();
+  const videoRect=video.getBoundingClientRect();
+  const visible=getContainedVideoRect(videoRect.width,videoRect.height,video.videoWidth,video.videoHeight);
+  if(!visible)return;
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
+  canvas.style.inset="auto";
+  canvas.style.left=(videoRect.left-viewerRect.left+visible.x)+"px";
+  canvas.style.top=(videoRect.top-viewerRect.top+visible.y)+"px";
+  canvas.style.right="auto";
+  canvas.style.bottom="auto";
+  canvas.style.width=visible.width+"px";
+  canvas.style.height=visible.height+"px";
+}
 function loadHistory(){
   let items=[];try{items=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");}catch{}
   const host=$("historyList");host.replaceChildren();
@@ -42,6 +58,10 @@ fileInput.addEventListener("change",()=>{
 });
 video.addEventListener("loadedmetadata",()=>{resizeOverlay();analyzeBtn.disabled=false;setStatus("Video bereit · "+formatTime(video.duration));});
 video.addEventListener("seeked",()=>{if(!busy&&video.videoWidth){resizeOverlay();}});
+const overlayObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(resizeOverlay):null;
+overlayObserver?.observe($("viewer"));
+window.addEventListener("orientationchange",resizeOverlay);
+window.addEventListener("resize",resizeOverlay);
 analyzeBtn.addEventListener("click",async()=>{
   if(busy||!video.duration||!Number.isFinite(video.duration))return;
   busy=true;analyzeBtn.disabled=true;$("progressWrap").hidden=false;
@@ -50,7 +70,7 @@ analyzeBtn.addEventListener("click",async()=>{
     if(!landmarker)landmarker=await createLandmarker();
     const duration=video.duration,step=Math.max(.5,duration/240),times=[];
     for(let t=0;t<duration;t+=step)times.push(t);
-    const samples=[],frameRows=[],sums={leftElbow:[],rightElbow:[],leftKnee:[],rightKnee:[],leftHip:[],rightHip:[]};
+    const frameRows=[],sums={leftElbow:[],rightElbow:[],leftKnee:[],rightKnee:[],leftHip:[],rightHip:[]};
     let detected=0,lastTimestamp=-1;
     for(let i=0;i<times.length;i++){
       await seekTo(times[i]);
@@ -60,11 +80,11 @@ analyzeBtn.addEventListener("click",async()=>{
       let frameAngles={leftElbow:null,rightElbow:null,leftKnee:null,rightKnee:null,leftHip:null,rightHip:null},visibleRatio=0;
       if(landmarks){
         const visible=landmarks.filter(p=>(p.visibility??0)>=.5).length/landmarks.length;
-        visibleRatio=visible;samples.push(visible);detected++;
+        visibleRatio=visible;detected++;
         frameAngles=getPoseAngles(landmarks,.5);
         for(const [key,value] of Object.entries(frameAngles))if(value!=null)sums[key].push(value);
         resizeOverlay();ctx.clearRect(0,0,canvas.width,canvas.height);drawPoseOverlay(ctx,landmarks,{minVisibility:.5});
-      }
+      }else{ctx.clearRect(0,0,canvas.width,canvas.height);}
       frameRows.push({timeSeconds:times[i],detected:Boolean(landmarks),visibleRatio,angles:frameAngles});
       const percent=Math.round((i+1)/times.length*100);$("progressBar").style.width=percent+"%";$("progressText").textContent=percent+"% · "+(i+1)+"/"+times.length+" Frames";
       if(i%4===0)await new Promise(requestAnimationFrame);
